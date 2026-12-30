@@ -6,17 +6,29 @@
       "displayName": "Windows - Clang - Ninja Multi-Config",
       "generator": "Ninja Multi-Config",
       "binaryDir": "$env{LOCALAPPDATA}/ClicheControlBuild",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" },
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
       "cacheVariables": {
-        "CMAKE_CXX_COMPILER": "C:/Program Files/LLVM/bin/clang++.exe",
-        "CMAKE_RC_COMPILER": "C:/Program Files/LLVM/bin/llvm-rc.exe",
+        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_RC_COMPILER": "llvm-rc",
         "CMAKE_LINKER_TYPE": "LLD",
         "GLASSIER_PROGRAMS_DIR": "$env{LOCALAPPDATA}/ClicheControl/Apps"
       }
     }
   ],
   "buildPresets": [
-    { "name": "windows-release", "configurePreset": "windows", "configuration": "Release" },
-    { "name": "windows-debug", "configurePreset": "windows", "configuration": "Debug" }
+    {
+      "name": "windows-release",
+      "configurePreset": "windows",
+      "configuration": "Release"
+    },
+    {
+      "name": "windows-debug",
+      "configurePreset": "windows",
+      "configuration": "Debug"
+    }
   ]
 }
