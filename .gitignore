@@ -1,0 +1,18 @@
+# CMake / Ninja
+/build/
+/cmake-build-*/
+/CMakeUserPresets.json
+compile_commands.json
+
+# Visual Studio / Windows
+.vs/
+*.user
+*.suo
+*.pdb
+*.ilk
+*.obj
+*.exe
+
+# IDEs
+.idea/
+.vscode/
