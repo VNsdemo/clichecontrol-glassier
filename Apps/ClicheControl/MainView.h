@@ -10,8 +10,6 @@
 namespace ClicheControl {
 
 struct MainView {
-    using namespace_placeholder = void;
-
     Glassier::UI::State<std::string> section = std::string("overview");
     Glassier::UI::State<std::string> query = std::string();
     Glassier::UI::State<std::set<std::string>> selectedCliches = std::set<std::string>();
@@ -73,6 +71,13 @@ struct MainView {
     }
 
 private:
+    static Glassier::UI::TableRow MakeRow(std::vector<std::string> cells, std::string id) {
+        Glassier::UI::TableRow row;
+        row.id = std::move(id);
+        row.cells = std::move(cells);
+        return row;
+    }
+
     std::string PageTitle() const {
         if (*section == "cliches") return "Clichês";
         if (*section == "folders") return "Pastas";
@@ -109,9 +114,9 @@ private:
         using Glassier::Components::HierarchicalLevel;
 
         std::vector<TableRow> recent{
-            TableRow{.cells = {"09:42", "DEMO-001", "Guardado", "—"}, .id = "movement-1"},
-            TableRow{.cells = {"09:18", "DEMO-003", "Em máquina", "DEMO-OP-12"}, .id = "movement-2"},
-            TableRow{.cells = {"Ontem", "DEMO-002", "Recebido", "—"}, .id = "movement-3"}
+            MakeRow({"09:42", "DEMO-001", "Guardado", "—"}, "movement-1"),
+            MakeRow({"09:18", "DEMO-003", "Em máquina", "DEMO-OP-12"}, "movement-2"),
+            MakeRow({"Ontem", "DEMO-002", "Recebido", "—"}, "movement-3")
         };
 
         auto metrics = HStack(Top, 12,
@@ -181,10 +186,10 @@ private:
                 std::string(item.description).find(*query) == std::string::npos) {
                 continue;
             }
-            rows.push_back(TableRow{
-                .cells = {item.code, item.cobol, item.description, item.status, item.folder},
-                .id = item.code
-            });
+            rows.push_back(MakeRow(
+                {item.code, item.cobol, item.description, item.status, item.folder},
+                item.code
+            ));
         }
 
         TableOptions options;
@@ -215,10 +220,10 @@ private:
         using Glassier::Components::HierarchicalLevel;
 
         std::vector<TableRow> rows{
-            TableRow{.cells = {"DEMO-P001", "03", "Armário A · posição 01", "Disponível"}, .id = "folder-1"},
-            TableRow{.cells = {"DEMO-P002", "01", "Máquina · setor 02", "Em uso"}, .id = "folder-2"},
-            TableRow{.cells = {"DEMO-P003", "01", "Recebimento", "Conferência"}, .id = "folder-3"},
-            TableRow{.cells = {"DEMO-P004", "01", "Armário B · posição 04", "Disponível"}, .id = "folder-4"}
+            MakeRow({"DEMO-P001", "03", "Armário A · posição 01", "Disponível"}, "folder-1"),
+            MakeRow({"DEMO-P002", "01", "Máquina · setor 02", "Em uso"}, "folder-2"),
+            MakeRow({"DEMO-P003", "01", "Recebimento", "Conferência"}, "folder-3"),
+            MakeRow({"DEMO-P004", "01", "Armário B · posição 04", "Disponível"}, "folder-4")
         };
 
         return VStack(Leading, 15,
@@ -246,7 +251,7 @@ private:
                 GlassEffectContainer(12.0,
                     HStack(Center, 10,
                         ActionButton("Registrar nesta demonstração", [*this] {
-                            ++movementCount;
+                            movementCount += 1;
                             movementFeedback = "Movimentação demonstrativa registrada nesta sessão: " +
                                 std::to_string(*movementCount) + ". Nenhum dado foi salvo.";
                         }).ButtonStyle(GlassProminent),
