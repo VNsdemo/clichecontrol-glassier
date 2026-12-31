@@ -39,13 +39,14 @@ struct MainView {
         };
 
         const std::string title = PageTitle();
-        Element page;
-        if (*section == "cliches") page = ClichesPage();
-        else if (*section == "folders") page = FoldersPage();
-        else if (*section == "movements") page = MovementsPage();
-        else if (*section == "artes") page = ArtworkPage();
-        else if (*section == "settings") page = SettingsPage();
-        else page = DashboardPage();
+        Element page = [&]() -> Element {
+            if (*section == "cliches") return ClichesPage();
+            if (*section == "folders") return FoldersPage();
+            if (*section == "movements") return MovementsPage();
+            if (*section == "artes") return ArtworkPage();
+            if (*section == "settings") return SettingsPage();
+            return DashboardPage();
+        }();
 
         Element detail = ScrollContainer{{},
             VStack(Leading, 22,
@@ -250,10 +251,16 @@ private:
                 TextField("Número da OP (opcional)", movementOrder).Frame({.width = 340}),
                 GlassEffectContainer(12.0,
                     HStack(Center, 10,
-                        ActionButton("Registrar nesta demonstração", [*this] {
+                        ActionButton("Registrar nesta demonstração", [*this, types] {
+                            if (movementCode->empty()) {
+                                movementFeedback = "Informe um Código do item para continuar.";
+                                return;
+                            }
                             movementCount += 1;
-                            movementFeedback = "Movimentação demonstrativa registrada nesta sessão: " +
-                                std::to_string(*movementCount) + ". Nenhum dado foi salvo.";
+                            const std::string kind = types.at(static_cast<std::size_t>(*movementType));
+                            movementFeedback = kind + " demonstrativo para " + *movementCode +
+                                (movementOrder->empty() ? "." : " · OP " + *movementOrder + ".") +
+                                " Nenhum dado foi salvo.";
                         }).ButtonStyle(GlassProminent),
                         ActionButton("Limpar", [*this] {
                             movementCode = std::string();
