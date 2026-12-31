@@ -14,7 +14,7 @@ struct MainView {
     State<int> section = 0;
     State<bool> onlyAvailable = false;
     State<double> glassAmount = 0.4;
-    State<std::string> query;
+    State<std::string> query{std::string{}};
 
     Glassier::UI::Element body() {
         using namespace Glassier;
@@ -75,7 +75,7 @@ struct MainView {
                 .Background(Components::GlassBackground()),
             UI::Text("Base de validação visual; os dados e operações ainda não estão conectados."));
 
-        const auto workspace = VStack(
+        auto workspace = VStack(
             Leading,
             22,
             VStack(
@@ -96,7 +96,7 @@ struct MainView {
                     Center,
                     0,
                     Spacer(),
-                    workspace.Frame({.width = 760}),
+                    std::move(workspace).Frame(760.0, std::nullopt),
                     Spacer())
                     .Padding(36),
             });
