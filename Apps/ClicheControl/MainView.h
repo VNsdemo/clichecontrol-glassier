@@ -15,12 +15,14 @@ struct MainView {
     Glassier::UI::State<std::set<std::string>> selectedCliches = std::set<std::string>();
     Glassier::UI::State<std::string> movementCode = std::string();
     Glassier::UI::State<std::string> movementOrder = std::string();
-    Glassier::UI::State<std::string> movementFeedback = std::string("Nenhuma movimentação registrada nesta sessão.");
+    Glassier::UI::State<std::string> movementFeedback = std::string("Preencha o código do item para registrar uma movimentação demonstrativa.");
     Glassier::UI::State<int> movementType = 1;
     Glassier::UI::State<int> movementCount = 0;
-    Glassier::UI::State<bool> glassPreview = true;
     Glassier::UI::State<bool> sidebarShown = true;
     Glassier::UI::State<bool> compactControls = false;
+    Glassier::UI::State<bool> glassControls = true;
+    Glassier::UI::State<double> glassAmount = 0.55;
+    Glassier::UI::State<int> showcaseTab = 0;
 
     Glassier::UI::Element body() {
         using namespace Glassier::UI;
@@ -35,7 +37,7 @@ struct MainView {
             }},
             {"ADMINISTRAÇÃO", {
                 {"artes", "Artes", "paintpalette"},
-                {"settings", "Configurações", "gearshape"}
+                {"settings", "Configurações", "slider.horizontal.3"}
             }}
         };
 
@@ -49,15 +51,20 @@ struct MainView {
             return DashboardPage();
         }();
 
-        Element detail = ScrollContainer{{},
-            VStack(Leading, 22,
-                VStack(Leading, 5,
-                    Text(title, 29),
-                    Text("PP PRINT  /  CONTROLE DE CLICHÊS", 11, HierarchicalLevel::Secondary)),
-                Text("AMBIENTE DE DEMONSTRAÇÃO  ·  DADOS FICTÍCIOS", 10, HierarchicalLevel::Secondary),
+        Element foreground = ScrollContainer{{},
+            VStack(Leading, 19,
+                HStack(Center, 10,
+                    VStack(Leading, 4,
+                        Text("PP PRINT", 10, HierarchicalLevel::Secondary),
+                        Text(title, 28)),
+                    Spacer(),
+                    Text("AMBIENTE DE DEMONSTRAÇÃO", 10, HierarchicalLevel::Secondary)
+                ),
                 std::move(page)
-            ).Padding(26.0)
+            ).Padding(28.0)
         };
+
+        Element detail = ZStack({}, {Backdrop(), std::move(foreground)});
 
         return NavigationSplitView{
             .sidebar = SidebarList(sections, section),
@@ -65,9 +72,10 @@ struct MainView {
             .title = title,
             .actions = {
                 ToolbarSymbolItem("magnifyingglass", [*this] { section = "cliches"; }),
+                ToolbarSymbolItem("sidebar.left", [*this] { sidebarShown = !*sidebarShown; }),
                 ToolbarSymbolItem("gearshape", [*this] { section = "settings"; })
             },
-            .sidebarWidth = {.minimum = 190, .ideal = 224, .maximum = 280},
+            .sidebarWidth = {.minimum = 188, .ideal = 214, .maximum = 260},
             .sidebarShown = sidebarShown
         };
     }
@@ -80,6 +88,15 @@ private:
         return row;
     }
 
+    static Glassier::Color RGB(int r, int g, int b, float a = 1.0f) {
+        return {
+            static_cast<float>(r) / 255.0f,
+            static_cast<float>(g) / 255.0f,
+            static_cast<float>(b) / 255.0f,
+            a
+        };
+    }
+
     std::string PageTitle() const {
         if (*section == "cliches") return "Clichês";
         if (*section == "folders") return "Pastas";
@@ -89,31 +106,88 @@ private:
         return "Visão geral";
     }
 
-    Glassier::UI::Element GlassPanel(std::string title, Glassier::UI::Element content) {
+    Glassier::UI::Element Backdrop() {
         using namespace Glassier::UI;
-        return VStack(Leading, 11,
-            Text(std::move(title), 15),
-            std::move(content)
-        ).Padding(17.0)
-         .Background(Glassier::Components::GlassBackground())
-         .Clipped(17.0);
+        using Glassier::Components::Shape;
+        using Glassier::Components::ShapeKind;
+
+        // A chromatic backdrop gives Glassier's real glass material something
+        // to refract, as in the framework's own LiquidGlassPage example.
+        const std::vector<Glassier::Color> palette{
+            RGB(24, 70, 112), RGB(35, 116, 143), RGB(74, 73, 145),
+            RGB(117, 67, 127), RGB(157, 82, 91), RGB(45, 105, 130),
+            RGB(54, 82, 154), RGB(35, 135, 130)
+        };
+        std::vector<Element> bands;
+        for (int i = 0; i < 32; ++i) {
+            const std::size_t index = static_cast<std::size_t>((i * 5 + i / 4) % static_cast<int>(palette.size()));
+            bands.push_back(Shape(ShapeKind::Rectangle, palette[index]));
+        }
+        return VStack(Runtime::VStackOptions{Center, 0.0}, std::move(bands));
+    }
+
+    Glassier::UI::Element GlassPanel(Glassier::UI::Element content, double inset = 18.0) {
+        using namespace Glassier::UI;
+        return std::move(content)
+            .Padding(inset)
+            .Background(Glassier::Components::GlassBackground())
+            .Clipped(22.0);
     }
 
     Glassier::UI::Element Metric(std::string label, std::string value, std::string note) {
         using namespace Glassier::UI;
         using Glassier::Components::HierarchicalLevel;
-        return VStack(Leading, 7,
-            Text(std::move(label), 11, HierarchicalLevel::Secondary),
-            Text(std::move(value), 30),
-            Text(std::move(note), 11, HierarchicalLevel::Secondary)
-        ).Padding(17.0)
-         .Background(Glassier::Components::GlassBackground())
-         .Clipped(17.0);
+        return VStack(Leading, 5,
+            Text(std::move(label), 10, HierarchicalLevel::Secondary),
+            Text(std::move(value), 27),
+            Text(std::move(note), 10, HierarchicalLevel::Secondary)
+        );
     }
 
     Glassier::UI::Element DashboardPage() {
         using namespace Glassier::UI;
         using Glassier::Components::HierarchicalLevel;
+
+        auto heroActions = GlassEffectContainer(16.0,
+            HStack(Center, 10,
+                ActionButton("Consultar clichês", "magnifyingglass"_symbol, [*this] { section = "cliches"; })
+                    .ButtonStyle(GlassProminent).ControlSize(Large),
+                ActionButton("Registrar movimentação", "arrow.left.arrow.right"_symbol, [*this] { section = "movements"; })
+                    .ButtonStyle(GlassStyle).ControlSize(Large)
+            )
+        );
+
+        auto hero = GlassPanel(
+            HStack(Center, 22,
+                VStack(Leading, 11,
+                    Text("CENTRO DE OPERAÇÕES", 10, HierarchicalLevel::Secondary),
+                    Text("Tudo no lugar.\nCada clichê rastreável.", 27),
+                    Text("Localização, consulta e movimentação em uma única visão.", 13, HierarchicalLevel::Secondary),
+                    std::move(heroActions)
+                ),
+                VStack(Center, 5,
+                    Text("128", 43),
+                    Text("CLICHÊS NA AMOSTRA", 9, HierarchicalLevel::Secondary),
+                    Text("24 pastas · dados fictícios", 10, HierarchicalLevel::Secondary)
+                ).Padding(20.0)
+                 .Background(Glassier::Components::GlassBackground())
+                 .Clipped(20.0)
+            ),
+            22.0
+        );
+
+        auto metrics = GlassPanel(
+            HStack(Top, 20,
+                Metric("PASTAS", "24", "na amostra"),
+                Divider(),
+                Metric("EM MÁQUINA", "08", "exemplo visual"),
+                Divider(),
+                Metric("RECEBIDOS HOJE", "05", "exemplo visual"),
+                Divider(),
+                Metric("MOVIMENTAÇÕES", std::to_string(7 + *movementCount), "nesta sessão")
+            ),
+            18.0
+        );
 
         std::vector<TableRow> recent{
             MakeRow({"09:42", "DEMO-001", "Guardado", "—"}, "movement-1"),
@@ -121,43 +195,35 @@ private:
             MakeRow({"Ontem", "DEMO-002", "Recebido", "—"}, "movement-3")
         };
 
-        auto metrics = HStack(Top, 12,
-            Metric("CLICHÊS NA AMOSTRA", "128", "Registros ilustrativos"),
-            Metric("PASTAS NA AMOSTRA", "24", "Registros ilustrativos"),
-            Metric("MOVIMENTAÇÕES", std::to_string(7 + *movementCount), "Inclui esta sessão"),
-            Metric("PENDÊNCIAS", "03", "Exemplo visual")
-        );
-
-        auto actions = GlassEffectContainer(14.0,
-            HStack(Center, 10,
-                ActionButton("Consultar clichês", "magnifyingglass"_symbol, [*this] { section = "cliches"; })
-                    .ButtonStyle(GlassProminent),
-                ActionButton("Nova movimentação", "arrow.left.arrow.right"_symbol, [*this] { section = "movements"; })
-                    .ButtonStyle(GlassStyle),
-                ActionButton("Consultar pastas", "folder"_symbol, [*this] { section = "folders"; })
-                    .ButtonStyle(GlassStyle)
-            )
-        );
-
-        auto activity = GlassPanel("Atividade recente",
-            Table({{"Horário", 75}, {"Código do item", 120}, {"Movimentação", 115}, {"OP", 100}}, std::move(recent))
-        );
-
-        auto side = GlassPanel("Acesso rápido",
+        auto activity = GlassPanel(
             VStack(Leading, 12,
-                Text("Pesquisa por Código do item ou COBOL", 13),
-                EditedSearchField("Pesquisar clichês", query),
-                ActionButton("Abrir pesquisa", [*this] { section = "cliches"; })
-                    .ButtonStyle(GlassStyle),
-                Text("Os registros exibidos são fictícios e servem apenas para demonstrar a interface.", 11, HierarchicalLevel::Secondary)
-            )
+                HStack(Center, 8,
+                    Text("Movimentações recentes", 16),
+                    Spacer(),
+                    Text("AMOSTRA", 9, HierarchicalLevel::Secondary)
+                ),
+                Table({{"Horário", 72}, {"Código do item", 120}, {"Movimentação", 112}, {"OP", 96}}, std::move(recent))
+            ),
+            18.0
         );
 
-        return VStack(Leading, 17,
-            metrics,
-            HStack(Top, 14, std::move(activity), std::move(side)),
-            Text("ATALHOS", 11, HierarchicalLevel::Secondary),
-            std::move(actions)
+        auto quick = GlassPanel(
+            VStack(Leading, 13,
+                Text("Acesso rápido", 16),
+                ActionButton("Consultar pastas", "folder"_symbol, [*this] { section = "folders"; }).ButtonStyle(GlassStyle),
+                ActionButton("Área de artes", "paintpalette"_symbol, [*this] { section = "artes"; }).ButtonStyle(GlassStyle),
+                Divider(),
+                Text("Os números e registros desta tela são fictícios. Nenhum dado da PP Print foi consultado ou alterado.", 10, HierarchicalLevel::Secondary)
+            ),
+            18.0
+        );
+
+        return GlassEffectContainer(18.0,
+            VStack(Leading, 16,
+                std::move(hero),
+                std::move(metrics),
+                HStack(Top, 14, std::move(activity), std::move(quick))
+            )
         );
     }
 
@@ -185,13 +251,8 @@ private:
             if (!query->empty() &&
                 std::string(item.code).find(*query) == std::string::npos &&
                 std::string(item.cobol).find(*query) == std::string::npos &&
-                std::string(item.description).find(*query) == std::string::npos) {
-                continue;
-            }
-            rows.push_back(MakeRow(
-                {item.code, item.cobol, item.description, item.status, item.folder},
-                item.code
-            ));
+                std::string(item.description).find(*query) == std::string::npos) continue;
+            rows.push_back(MakeRow({item.code, item.cobol, item.description, item.status, item.folder}, item.code));
         }
 
         TableOptions options;
@@ -201,19 +262,28 @@ private:
         };
 
         const std::string chosen = selectedCliches->empty()
-            ? "Nenhum clichê selecionado"
-            : "Selecionado: " + *selectedCliches->begin();
+            ? "Selecione um registro para ver seus detalhes."
+            : "Registro selecionado: " + *selectedCliches->begin();
 
-        return VStack(Leading, 15,
+        auto search = GlassEffectContainer(14.0,
             HStack(Center, 10,
-                EditedSearchField("Pesquisar por código ou COBOL", query).Frame({.width = 340}),
+                EditedSearchField("Código do item ou COBOL", query).Frame({.width = 340}),
                 ActionButton("Limpar", [*this] { query = std::string(); selectedCliches = std::set<std::string>(); })
                     .ButtonStyle(GlassStyle)
-            ),
-            Text("5 registros fictícios para demonstração. A pesquisa filtra Código do item, COBOL e descrição.", 11, HierarchicalLevel::Secondary),
-            Table({{"Código do item", 120}, {"COBOL", 125}, {"Descrição", 150}, {"Estado", 105}, {"Pasta", 100}},
-                std::move(rows), std::move(options)),
-            GlassPanel("Detalhes da seleção", Text(chosen, 13))
+            )
+        );
+
+        return GlassEffectContainer(18.0,
+            VStack(Leading, 15,
+                std::move(search),
+                GlassPanel(VStack(Leading, 10,
+                    HStack(Center, 8, Text("Registros de demonstração", 16), Spacer(),
+                        Text("5 ITENS", 9, HierarchicalLevel::Secondary)),
+                    Table({{"Código do item", 120}, {"COBOL", 120}, {"Descrição", 145}, {"Estado", 95}, {"Pasta", 96}},
+                        std::move(rows), std::move(options))
+                )),
+                GlassPanel(Text(chosen, 12))
+            )
         );
     }
 
@@ -228,12 +298,14 @@ private:
             MakeRow({"DEMO-P004", "01", "Armário B · posição 04", "Disponível"}, "folder-4")
         };
 
-        return VStack(Leading, 15,
-            Text("Consulta de localização física", 14),
-            Text("Identificadores e endereços abaixo são apenas exemplos fictícios.", 11, HierarchicalLevel::Secondary),
-            Table({{"Pasta", 120}, {"Clichês", 80}, {"Localização", 230}, {"Situação", 110}}, std::move(rows)),
-            GlassPanel("Como funciona",
-                Text("A tela definitiva deverá separar localização física, estado operacional e histórico de movimentações.", 13))
+        return GlassEffectContainer(18.0,
+            VStack(Leading, 15,
+                GlassPanel(VStack(Leading, 6,
+                    Text("Localização física", 17),
+                    Text("Consulta ilustrativa de pastas e clichês associados.", 12, HierarchicalLevel::Secondary)
+                )),
+                GlassPanel(Table({{"Pasta", 112}, {"Clichês", 72}, {"Localização", 224}, {"Situação", 104}}, std::move(rows)))
+            )
         );
     }
 
@@ -245,41 +317,40 @@ private:
             "Recebido", "Guardado", "Colado", "Em máquina", "Descolado", "Outro"
         };
 
-        auto form = GlassPanel("Registrar movimentação demonstrativa",
-            VStack(Leading, 13,
-                TextField("Código do item", movementCode).Frame({.width = 340}),
-                PopUpButton(types, movementType).Frame({.width = 260}),
-                TextField("Número da OP (opcional)", movementOrder).Frame({.width = 340}),
-                GlassEffectContainer(12.0,
-                    HStack(Center, 10,
-                        ActionButton("Registrar nesta demonstração", [*this, types] {
-                            if (movementCode->empty()) {
-                                movementFeedback = "Informe um Código do item para continuar.";
-                                return;
-                            }
-                            movementCount += 1;
-                            const std::string kind = types.at(static_cast<std::size_t>(*movementType));
-                            movementFeedback = kind + " demonstrativo para " + *movementCode +
-                                (movementOrder->empty() ? "." : " · OP " + *movementOrder + ".") +
-                                " Nenhum dado foi salvo.";
-                        }).ButtonStyle(GlassProminent),
-                        ActionButton("Limpar", [*this] {
-                            movementCode = std::string();
-                            movementOrder = std::string();
-                            movementFeedback = "Formulário limpo.";
-                        }).ButtonStyle(GlassStyle)
-                    )
-                ),
-                Text(*movementFeedback, 12, HierarchicalLevel::Secondary)
+        auto actions = GlassEffectContainer(14.0,
+            HStack(Center, 10,
+                ActionButton("Registrar demonstração", "checkmark"_symbol, [*this, types] {
+                    if (movementCode->empty()) {
+                        movementFeedback = "Informe o Código do item.";
+                        return;
+                    }
+                    movementCount += 1;
+                    const std::string kind = types.at(static_cast<std::size_t>(*movementType));
+                    movementFeedback = kind + " demonstrativo para " + *movementCode +
+                        (movementOrder->empty() ? "." : " · OP " + *movementOrder + ".") +
+                        " Nenhum dado foi salvo.";
+                }).ButtonStyle(GlassProminent),
+                ActionButton("Limpar", "xmark"_symbol, [*this] {
+                    movementCode = std::string();
+                    movementOrder = std::string();
+                    movementFeedback = "Formulário limpo.";
+                }).ButtonStyle(GlassStyle)
             )
         );
 
-        return VStack(Leading, 15,
-            Text("Fluxo de movimentações", 14),
-            Text("Tipos conhecidos do processo PP Print. Esta prévia não grava dados.", 11, HierarchicalLevel::Secondary),
-            std::move(form),
-            GlassPanel("Regras preservadas",
-                Text("O número da OP é uma informação opcional da movimentação. Não existe módulo independente de OP.", 13))
+        return GlassEffectContainer(18.0,
+            VStack(Leading, 15,
+                GlassPanel(VStack(Leading, 14,
+                    Text("Nova movimentação", 17),
+                    Text("Esta prévia registra apenas o estado visual desta sessão.", 11, HierarchicalLevel::Secondary),
+                    TextField("Código do item", movementCode).Frame({.width = 340}),
+                    PopUpButton(types, movementType).Frame({.width = 260}),
+                    TextField("Número da OP (opcional)", movementOrder).Frame({.width = 340}),
+                    std::move(actions),
+                    Text(*movementFeedback, 11, HierarchicalLevel::Secondary)
+                )),
+                GlassPanel(Text("A OP é uma informação associada à movimentação; não existe módulo independente de OP.", 12))
+            )
         );
     }
 
@@ -287,18 +358,16 @@ private:
         using namespace Glassier::UI;
         using Glassier::Components::HierarchicalLevel;
 
-        return VStack(Leading, 15,
-            GlassPanel("Área de artes",
-                VStack(Leading, 10,
-                    Text("Prévia da área administrativa", 19),
-                    Text("O acesso definitivo será restrito ao perfil administrador.", 13),
+        return GlassEffectContainer(18.0,
+            VStack(Leading, 15,
+                GlassPanel(VStack(Leading, 10,
+                    Text("Artes", 18),
+                    Text("Área reservada à administração na aplicação definitiva.", 13),
                     Text("Esta demonstração não consulta nem altera arquivos de artes.", 11, HierarchicalLevel::Secondary),
-                    ActionButton("Explorar controles de vidro", [*this] { section = "settings"; })
-                        .ButtonStyle(GlassStyle)
-                )
-            ),
-            GlassPanel("Preparação da próxima etapa",
-                Text("Cadastro, consulta, conferência e histórico de artes serão especificados antes da implementação.", 13))
+                    ActionButton("Ver controles Liquid Glass", [*this] { section = "settings"; }).ButtonStyle(GlassStyle)
+                )),
+                GlassPanel(Text("Cadastro, consulta, conferência e histórico serão especificados antes da integração com os arquivos oficiais.", 12))
+            )
         );
     }
 
@@ -306,29 +375,55 @@ private:
         using namespace Glassier::UI;
         using Glassier::Components::HierarchicalLevel;
 
-        Element sampleSurface = *glassPreview
-            ? Element(Text("Superfície com material Glassier").Padding(20.0).Background(Glassier::Components::GlassBackground()).Clipped(16.0))
-            : Element(Text("Prévia sem material de vidro").Padding(20.0)
-                .Background(Shape(ShapeKind::RoundedRectangle, Glassier::Color{0.35f, 0.42f, 0.55f, 0.22f}, 16.0)));
+        const auto press = [] {};
+        const auto tinted = GlassStyle(Glassier::Components::Glass::Regular().Tint(RGB(34, 126, 190)));
 
-        return VStack(Leading, 17,
-            GlassPanel("Aparência e materiais",
-                VStack(Leading, 13,
-                    HStack(Center, 12, Text("Material Liquid Glass", 13), Switch(glassPreview)),
-                    HStack(Center, 12, Text("Controles compactos (prévia)", 13), Switch(compactControls)),
-                    std::move(sampleSurface)
-                )
-            ),
-            GlassPanel("Controles nativos",
-                GlassEffectContainer(14.0,
-                    HStack(Center, 12,
-                        ActionButton("Glass", [] {}).ButtonStyle(GlassStyle),
-                        ActionButton("Glass Prominent", [] {}).ButtonStyle(GlassProminent),
-                        ActionButton("Ação simples", [] {})
-                    ).ControlSize(*compactControls ? Small : Regular)
-                )
-            ),
-            Text("A prévia demonstra materiais e controles do Glassier. A aparência global da janela continua seguindo a configuração do sistema.", 11, HierarchicalLevel::Secondary)
+        auto iconBar = HStack(Center, 12,
+            ActionButton("", "chevron.left"_symbol, press).ButtonBorderShape(Circle).ButtonStyle(GlassStyle),
+            Toolbar(
+                ToolbarGroup(ActionButton("", "paperclip"_symbol, press), ActionButton("", "location.circle"_symbol, press)),
+                ToolbarGroup(ActionButton("", "plus"_symbol, press), ActionButton("", "arrow.uturn.backward"_symbol, press))
+            ).ButtonStyle(GlassStyle),
+            ActionButton("", "checkmark"_symbol, press).ButtonStyle(GlassProminent)
+        ).ImageScale(Large).ControlSize(ExtraLarge);
+
+        auto actionBar = HStack(Center, 10,
+            ActionButton("Ação azul", press).ButtonStyle(tinted),
+            ActionButton("Continuar", press).ButtonStyle(GlassProminent),
+            ActionButton("Cancelar", press).ButtonStyle(GlassStyle)
+        ).ControlSize(Large);
+
+        auto switches = HStack(Center, 16,
+            Switch(glassControls),
+            HStack({}, Slider(glassAmount)).Frame({.width = 210})
+        );
+
+        auto chooser = HStack(Center, 10,
+            SegmentedControl({"Material", "Controles", "Estados"}, showcaseTab),
+            Switch(compactControls)
+        );
+
+        return GlassEffectContainer(18.0,
+            VStack(Leading, 19,
+                GlassPanel(VStack(Leading, 14,
+                    Text("Liquid Glass", 18),
+                    Text("Controles nativos do Glassier sobre materiais cromáticos, como na demonstração original do framework.", 12, HierarchicalLevel::Secondary),
+                    std::move(iconBar),
+                    Divider(),
+                    std::move(actionBar),
+                    std::move(switches),
+                    std::move(chooser)
+                )),
+                GlassPanel(VStack(Leading, 10,
+                    Text("Superfície de vidro", 14),
+                    Text(*glassControls ? "Material habilitado" : "Material desabilitado", 11, HierarchicalLevel::Secondary),
+                    GlassEffectContainer(14.0,
+                        ActionButton("Botão de vidro", press)
+                            .ButtonStyle(*glassControls ? GlassStyle : Plain)
+                            .ControlSize(*compactControls ? Small : Regular)
+                    )
+                ))
+            )
         );
     }
 };
