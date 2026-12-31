@@ -418,9 +418,11 @@ private:
                     Text("Superfície de vidro", 14),
                     Text(*glassControls ? "Material habilitado" : "Material desabilitado", 11, HierarchicalLevel::Secondary),
                     GlassEffectContainer(14.0,
-                        ActionButton("Botão de vidro", press)
-                            .ButtonStyle(*glassControls ? GlassStyle : Plain)
-                            .ControlSize(*compactControls ? Small : Regular)
+                        *glassControls
+                            ? ActionButton("Botão de vidro", press).ButtonStyle(GlassStyle)
+                                .ControlSize(*compactControls ? Small : Regular)
+                            : ActionButton("Botão simples", press).ButtonStyle(Plain)
+                                .ControlSize(*compactControls ? Small : Regular)
                     )
                 ))
             )
