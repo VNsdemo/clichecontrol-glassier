@@ -19,6 +19,7 @@ struct MainView {
     Glassier::UI::State<int> movementType = 1;
     Glassier::UI::State<int> movementCount = 0;
     Glassier::UI::State<bool> glassPreview = true;
+    Glassier::UI::State<bool> sidebarShown = true;
     Glassier::UI::State<bool> compactControls = false;
 
     Glassier::UI::Element body() {
@@ -67,7 +68,7 @@ struct MainView {
                 ToolbarSymbolItem("gearshape", [*this] { section = "settings"; })
             },
             .sidebarWidth = {.minimum = 190, .ideal = 224, .maximum = 280},
-            .sidebarShown = true
+            .sidebarShown = sidebarShown
         };
     }
 
