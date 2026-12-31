@@ -47,8 +47,8 @@ struct MainView {
         const auto actions = HStack(
             Center,
             12,
-            ActionButton("Consultar", [] {}).ButtonStyle(GlassStyle),
-            ActionButton("Registrar movimento", [] {}).ButtonStyle(GlassProminent));
+            ActionButton("Consultar clichês", [this] { section.Set(0); }).ButtonStyle(GlassStyle),
+            ActionButton("Movimentações", [this] { section.Set(2); }).ButtonStyle(GlassProminent));
 
         const auto search = EditedSearchField("Código do item ou COBOL", query).Frame({.width = 420});
 
@@ -69,10 +69,11 @@ struct MainView {
                 Center,
                 10,
                 UI::Text("Material"),
-                Element(Slider(glassAmount)).Frame({.width = 180})),
+                Slider(glassAmount).Frame({.width = 180})),
             UI::Text("Controles nativos do Glassier")
                 .Padding(14)
-                .Background(Components::GlassBackground()));
+                .Background(Components::GlassBackground()),
+            UI::Text("Base de validação visual; os dados e operações ainda não estão conectados."));
 
         const auto workspace = VStack(
             Leading,
